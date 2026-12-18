@@ -47,7 +47,44 @@
 
 > ถ้าเราเตอร์มี FTP server ในตัว (ส่วนใหญ่ที่แชร์ USB ได้จะมี) จะใช้ `STORAGE=ftp` ผ่าน VPN แทนก็ได้ ไม่ต้อง mount
 
-## ติดตั้งบน VPS (รันออนไลน์ตลอด)
+## รันที่บ้าน (เครื่อง Linux ที่เปิดตลอด) — แนะนำ
+
+บอทอยู่วงเดียวกับเราเตอร์ จึง mount SMB1 ผ่าน LAN ได้ตรงๆ ไม่ต้องใช้ WireGuard/VPS
+
+```bash
+sudo SMB_SHARE=//192.168.1.1/ชื่อแชร์ SMB_USER=ผู้ใช้ SMB_PASS='รหัสผ่าน' ./deploy/home-setup.sh
+```
+แล้วทำตามขั้นที่สคริปต์พิมพ์ท้ายสุด จากนั้นต้องให้ LINE ส่ง webhook เข้ามาที่เครื่องนี้ได้ (LINE บังคับ HTTPS) เลือกอย่างใดอย่างหนึ่ง:
+
+**ก) Cloudflare Tunnel (แนะนำ — ไม่ต้องเปิดพอร์ตที่เราเตอร์; ต้องมีโดเมนที่ใช้ DNS ของ Cloudflare)**
+```bash
+# ติดตั้ง cloudflared ตามคู่มือ https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/
+cloudflared tunnel login
+cloudflared tunnel create linebot
+cloudflared tunnel route dns linebot bot.example.com
+# สร้าง /etc/cloudflared/config.yml:
+#   tunnel: linebot
+#   credentials-file: /root/.cloudflared/<TUNNEL_ID>.json
+#   ingress:
+#     - hostname: bot.example.com
+#       service: http://localhost:3000
+#     - service: http_status:404
+sudo cloudflared service install
+```
+Webhook URL = `https://bot.example.com/webhook`
+
+**ข) Tailscale Funnel (ไม่ต้องมีโดเมน; ได้ URL ถาวรแบบ `https://เครื่อง.tailnet.ts.net`)**
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up
+sudo tailscale funnel --bg 3000
+```
+(ต้องเปิด Funnel ใน admin console ของ Tailscale ก่อน)
+
+**ค) Port forward 443 + DDNS + Caddy** ใช้ได้ แต่เปิดบ้านออกอินเทอร์เน็ตตรงๆ และใช้ไม่ได้ถ้า ISP ทำ CGNAT — ไม่แนะนำ
+
+ข้อควรรู้: บอทเปิดรับที่พอร์ต 3000 บนเครื่องเท่านั้น ให้ tunnel ชี้เข้ามา อย่าเปิดพอร์ต 3000 ออกอินเทอร์เน็ตตรงๆ
+
+## ติดตั้งบน VPS (ทางเลือก: ไม่มีเครื่องที่บ้าน)
 
 ต้องเป็น VPS Linux (Ubuntu 22.04/24.04 ขนาดเล็กก็พอ) เพราะต้องต่อ WireGuard และ mount SMB — PaaS แบบ Render/Railway ทำไม่ได้
 
