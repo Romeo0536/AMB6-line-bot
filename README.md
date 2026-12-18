@@ -58,11 +58,10 @@ CasaOS คือ Debian + Docker บอทรันเป็น container ส่
    ```
 2. `cp .env.example .env` แล้วใส่ `LINE_CHANNEL_SECRET` และ `LINE_CHANNEL_ACCESS_TOKEN` (ค่า storage ตั้งไว้ใน `docker-compose.yml` แล้ว)
 3. `docker compose up -d --build` — ตรวจ `curl localhost:3000` ต้องตอบ `AMB6 LINE bot is running` และดู log ด้วย `docker logs -f amb6-line-bot`
-   - (หรือใน CasaOS: App Store → Custom Install → Import แล้ววางเนื้อหา `docker-compose.yml`)
-4. ทำ HTTPS สาธารณะด้วย **Cloudflare Tunnel แบบ token** (ไม่ต้องใช้ CLI):
-   - Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → คัดลอก token
-   - เพิ่ม Public hostname: `bot.example.com` → Service `http://linebot:3000`
-   - ใส่ `TUNNEL_TOKEN=...` ใน `.env` แล้วรัน `docker compose --profile tunnel up -d`
+   - (ต้อง build ที่เครื่อง จึงใช้ "Custom Install → Import" ของ CasaOS ไม่ได้ — คอนเทนเนอร์จะโผล่ในรายการ Docker ของ CasaOS แต่ไม่มีไอคอนบนหน้าแรก ซึ่งปกติ)
+4. ทำ HTTPS สาธารณะด้วย **Cloudflare Tunnel** (ต้องมีโดเมนที่ใช้ DNS ของ Cloudflare):
+   - ถ้าติดตั้งแอป **Cloudflared** ใน CasaOS ไว้แล้ว ใช้ตัวเดิมได้เลย: ที่ Cloudflare Zero Trust → Networks → Tunnels → tunnel ของคุณ → Public Hostname → เพิ่ม `bot.example.com` ชี้ไป `http://<IP เครื่อง CasaOS>:3000` (เช่น `http://192.168.100.163:3000`)
+   - ถ้ายังไม่มี: สร้าง tunnel ใหม่, คัดลอก token ใส่ `TUNNEL_TOKEN=...` ใน `.env` แล้วรัน `docker compose --profile tunnel up -d` (ตั้ง public hostname ชี้ไป `http://linebot:3000`)
    - Webhook URL ที่ LINE = `https://bot.example.com/webhook`
    - ไม่มีโดเมน → ใช้ Tailscale Funnel แทน (ดูด้านล่าง)
 

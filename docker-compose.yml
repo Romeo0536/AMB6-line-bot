@@ -1,4 +1,4 @@
-# ใช้ได้ทั้ง `docker compose up -d` และวางใน CasaOS → App Store → Custom Install → Import
+# รันด้วย `docker compose up -d --build` ที่เครื่อง CasaOS (ผ่าน SSH หรือ Terminal ใน CasaOS)
 services:
   linebot:
     build: .
@@ -21,7 +21,9 @@ services:
       # ที่พักข้อมูลตอนปลายทางไม่พร้อม — เก็บบนดิสก์เครื่องเพื่อไม่หายตอน restart
       - /DATA/AppData/amb6-line-bot/spool:/spool
     ports:
-      - "127.0.0.1:3000:3000"   # เปิดแค่ในเครื่อง ให้ tunnel ต่อเข้ามา
+      # เปิดในวง LAN เพื่อให้แอป Cloudflared ของ CasaOS ชี้มาที่ http://<IP เครื่อง>:3000 ได้
+      # (อย่า port-forward พอร์ตนี้ที่เราเตอร์; ให้ออกอินเทอร์เน็ตผ่าน Cloudflare Tunnel เท่านั้น)
+      - "3000:3000"
 
   # ทางออก HTTPS สาธารณะ: Cloudflare Tunnel (เปิดใช้ด้วย `docker compose --profile tunnel up -d`)
   cloudflared:
