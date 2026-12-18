@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const line = require('@line/bot-sdk');
 const { FtpStore } = require('./ftp');
+const { LocalStore } = require('./local');
 const { createHandler } = require('./handler');
 
 const need = (k) => {
@@ -16,14 +17,21 @@ const lineConfig = {
 const client = new line.messagingApi.MessagingApiClient({ channelAccessToken: lineConfig.channelAccessToken });
 const blob = new line.messagingApi.MessagingApiBlobClient({ channelAccessToken: lineConfig.channelAccessToken });
 
-const store = new FtpStore({
-  host: need('FTP_HOST'),
-  port: process.env.FTP_PORT || 21,
-  user: need('FTP_USER'),
-  password: need('FTP_PASSWORD'),
-  secure: process.env.FTP_SECURE === 'true',
-  baseDir: process.env.FTP_BASE_DIR || '/line-archive',
-});
+// STORAGE=local → เขียนลงโฟลเดอร์ (เช่น แชร์ SMB ที่ mount ผ่าน VPN), STORAGE=ftp → ส่งขึ้น FTP
+const store = (process.env.STORAGE || 'ftp') === 'local'
+  ? new LocalStore({
+      baseDir: need('LOCAL_DIR'),
+      spoolDir: process.env.SPOOL_DIR || './spool',
+      mountCheckFile: process.env.MOUNT_CHECK_FILE || '',
+    })
+  : new FtpStore({
+      host: need('FTP_HOST'),
+      port: process.env.FTP_PORT || 21,
+      user: need('FTP_USER'),
+      password: need('FTP_PASSWORD'),
+      secure: process.env.FTP_SECURE === 'true',
+      baseDir: process.env.FTP_BASE_DIR || '/line-archive',
+    });
 
 async function streamToBuffer(stream) {
   const chunks = [];

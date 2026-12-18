@@ -19,6 +19,34 @@
 {"ts":"2026-12-18T03:00:00.000Z","groupId":"C...","userId":"U...","sender":"สมชาย","messageId":"123","type":"text","text":"สวัสดี"}
 ```
 
+## เก็บลงฮาร์ดดิสก์ที่เสียบกับเราเตอร์ที่บ้าน (SMB1 ผ่าน WireGuard)
+
+ตั้ง `STORAGE=local` แล้วให้เครื่องที่รันบอท **mount แชร์ SMB ของเราเตอร์เป็นโฟลเดอร์** บอทเขียนลงโฟลเดอร์นั้นเหมือนไฟล์ปกติ
+
+```
+บอท (VPS/เครื่องที่มี WireGuard client) ──WireGuard──► เราเตอร์บ้าน ──► แชร์ SMB1 (HDD)
+```
+
+1. เครื่องที่รันบอทต้องต่อ WireGuard เข้าบ้านอยู่ตลอด (ใส่ `PersistentKeepalive = 25` และให้ `AllowedIPs` ครอบ IP เราเตอร์)
+2. ติดตั้ง `cifs-utils` แล้ว mount ด้วย SMB1:
+   ```bash
+   sudo mkdir -p /mnt/home-hdd
+   sudo mount -t cifs //192.168.1.1/ชื่อแชร์ /mnt/home-hdd \
+     -o vers=1.0,username=USER,password=PASS,uid=$(id -u),gid=$(id -g),iocharset=utf8
+   ```
+   แบบถาวรใน `/etc/fstab` (เก็บรหัสผ่านในไฟล์ credentials สิทธิ์ 600 ไม่ใส่ตรงๆ):
+   ```
+   //192.168.1.1/ชื่อแชร์  /mnt/home-hdd  cifs  vers=1.0,credentials=/root/.smbcred,uid=1000,gid=1000,iocharset=utf8,_netdev,nofail,x-systemd.automount  0 0
+   ```
+   (ถ้า kernel ใหม่ปฏิเสธ SMB1 ต้องเปิด `CONFIG_CIFS_ALLOW_INSECURE_LEGACY` หรือใช้ kernel/distro ที่ยังรองรับ)
+3. สร้างไฟล์ยืนยัน mount: `touch /mnt/home-hdd/line-archive/.mounted` แล้วตั้ง `LOCAL_DIR=/mnt/home-hdd/line-archive`, `MOUNT_CHECK_FILE=.mounted`
+   - ถ้า VPN หลุด/ยังไม่ mount บอทจะ **ไม่เขียนลงดิสก์เครื่องตัวเองมั่ว** แต่พักข้อมูลใน `SPOOL_DIR` แล้วส่งตามให้อัตโนมัติทุก 60 วินาทีเมื่อกลับมาออนไลน์
+   - ควรมีดิสก์พอสำหรับ spool ในช่วงที่ VPN หลุดนาน
+
+**ความปลอดภัย:** SMB1 ไม่ปลอดภัยในตัวเอง แต่อยู่ในอุโมงค์ WireGuard จึงยอมรับได้ — อย่าเปิดพอร์ต SMB (139/445) ออกอินเทอร์เน็ต, ใช้ผู้ใช้เฉพาะที่เขียนได้แค่แชร์นี้, และให้ WireGuard peer ของบอทเข้าถึงได้เฉพาะ IP เราเตอร์
+
+> ถ้าเราเตอร์มี FTP server ในตัว (ส่วนใหญ่ที่แชร์ USB ได้จะมี) จะใช้ `STORAGE=ftp` ผ่าน VPN แทนก็ได้ ไม่ต้อง mount
+
 ## ตั้งค่า
 
 1. LINE Developers Console → สร้าง Provider + Channel แบบ **Messaging API**
