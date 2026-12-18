@@ -47,6 +47,21 @@
 
 > ถ้าเราเตอร์มี FTP server ในตัว (ส่วนใหญ่ที่แชร์ USB ได้จะมี) จะใช้ `STORAGE=ftp` ผ่าน VPN แทนก็ได้ ไม่ต้อง mount
 
+## ติดตั้งบน VPS (รันออนไลน์ตลอด)
+
+ต้องเป็น VPS Linux (Ubuntu 22.04/24.04 ขนาดเล็กก็พอ) เพราะต้องต่อ WireGuard และ mount SMB — PaaS แบบ Render/Railway ทำไม่ได้
+
+1. เตรียม: VPS, โดเมนที่ชี้ A record มาที่ IP ของ VPS, peer WireGuard ใหม่ที่ฝั่งบ้านสำหรับ VPS
+2. บน VPS: `git clone` โปรเจกต์ แล้วรัน
+   ```bash
+   sudo SMB_SHARE=//192.168.1.1/ชื่อแชร์ SMB_USER=ผู้ใช้ SMB_PASS='รหัสผ่าน' DOMAIN=bot.example.com ./deploy/setup.sh
+   ```
+   สคริปต์ติดตั้ง Node 22, WireGuard, cifs-utils, Caddy (HTTPS อัตโนมัติ), ตั้ง fstab, สร้าง service `linebot` (รันใหม่เองถ้าล้ม/รีบูต)
+3. ทำตาม 4 ขั้นที่สคริปต์พิมพ์ท้ายสุด (ตั้ง WireGuard, ทดสอบ mount, แก้ `.env`, ตั้ง Webhook URL)
+4. ดู log: `journalctl -u linebot -f` · อัปเดตโค้ด: `git pull && npm ci --omit=dev && sudo systemctl restart linebot`
+
+ไฟล์ที่เกี่ยวข้องอยู่ใน `deploy/` (`setup.sh`, `linebot.service`, `wg0.conf.example`, `Caddyfile.example`)
+
 ## ตั้งค่า
 
 1. LINE Developers Console → สร้าง Provider + Channel แบบ **Messaging API**

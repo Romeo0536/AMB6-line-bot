@@ -1,0 +1,5 @@
+# /etc/caddy/Caddyfile — Caddy ขอและต่ออายุใบรับรอง HTTPS ให้อัตโนมัติ
+# ต้องมีโดเมนที่ชี้ A record มาที่ IP ของ VPS ก่อน
+bot.example.com {
+	reverse_proxy 127.0.0.1:3000
+}

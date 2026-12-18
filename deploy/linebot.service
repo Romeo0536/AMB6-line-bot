@@ -1,0 +1,19 @@
+[Unit]
+Description=AMB6 LINE bot
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+User=linebot
+WorkingDirectory=/opt/amb6-line-bot
+EnvironmentFile=/opt/amb6-line-bot/.env
+ExecStart=/usr/bin/node src/index.js
+Restart=always
+RestartSec=5
+# ไม่ใช้ RequiresMountsFor: ถ้า VPN หลุด บอทต้องยังรับข้อความและพักใน spool ได้
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

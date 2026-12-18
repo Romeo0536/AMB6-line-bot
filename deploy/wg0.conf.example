@@ -1,0 +1,12 @@
+# คัดลอกไปที่ /etc/wireguard/wg0.conf (chmod 600) แล้วแก้ค่าให้ตรงกับ WireGuard ที่บ้าน
+# สร้าง peer ใหม่ให้ VPS นี้ที่ฝั่งบ้าน แล้วนำ config ที่ได้มาใส่
+[Interface]
+PrivateKey = <PRIVATE_KEY_ของ_VPS>
+Address = 10.8.0.2/32
+
+[Peer]
+PublicKey = <PUBLIC_KEY_ของ_WireGuard_ที่บ้าน>
+Endpoint = <DDNS_หรือ_IP_สาธารณะ_ที่บ้าน>:51820
+# จำกัดให้วิ่งผ่านอุโมงค์เฉพาะ IP เราเตอร์ที่มี HDD (ไม่ส่งทราฟฟิกอื่นเข้าบ้าน)
+AllowedIPs = 192.168.1.1/32
+PersistentKeepalive = 25
