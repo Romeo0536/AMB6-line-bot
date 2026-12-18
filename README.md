@@ -47,7 +47,28 @@
 
 > ถ้าเราเตอร์มี FTP server ในตัว (ส่วนใหญ่ที่แชร์ USB ได้จะมี) จะใช้ `STORAGE=ftp` ผ่าน VPN แทนก็ได้ ไม่ต้อง mount
 
-## รันที่บ้าน (เครื่อง Linux ที่เปิดตลอด) — แนะนำ
+## รันบน CasaOS (Docker) — แนะนำสำหรับเครื่องที่บ้าน
+
+CasaOS คือ Debian + Docker บอทรันเป็น container ส่วน mount SMB1 ทำที่เครื่อง host
+
+1. ที่เครื่อง CasaOS (SSH หรือ Terminal ใน CasaOS) โคลนโปรเจกต์แล้ว mount แชร์:
+   ```bash
+   git clone <repo นี้> && cd AMB6-line-bot
+   sudo SMB_SHARE=//192.168.1.1/ชื่อแชร์ SMB_USER=ผู้ใช้ SMB_PASS='รหัสผ่าน' ./deploy/casaos-setup.sh
+   ```
+2. `cp .env.example .env` แล้วใส่ `LINE_CHANNEL_SECRET` และ `LINE_CHANNEL_ACCESS_TOKEN` (ค่า storage ตั้งไว้ใน `docker-compose.yml` แล้ว)
+3. `docker compose up -d --build` — ตรวจ `curl localhost:3000` ต้องตอบ `AMB6 LINE bot is running` และดู log ด้วย `docker logs -f amb6-line-bot`
+   - (หรือใน CasaOS: App Store → Custom Install → Import แล้ววางเนื้อหา `docker-compose.yml`)
+4. ทำ HTTPS สาธารณะด้วย **Cloudflare Tunnel แบบ token** (ไม่ต้องใช้ CLI):
+   - Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → คัดลอก token
+   - เพิ่ม Public hostname: `bot.example.com` → Service `http://linebot:3000`
+   - ใส่ `TUNNEL_TOKEN=...` ใน `.env` แล้วรัน `docker compose --profile tunnel up -d`
+   - Webhook URL ที่ LINE = `https://bot.example.com/webhook`
+   - ไม่มีโดเมน → ใช้ Tailscale Funnel แทน (ดูด้านล่าง)
+
+อัปเดตโค้ด: `git pull && docker compose up -d --build`
+
+## รันที่บ้านแบบไม่ใช้ Docker (เครื่อง Debian/Ubuntu ทั่วไป)
 
 บอทอยู่วงเดียวกับเราเตอร์ จึง mount SMB1 ผ่าน LAN ได้ตรงๆ ไม่ต้องใช้ WireGuard/VPS
 

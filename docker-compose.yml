@@ -1,0 +1,35 @@
+# ใช้ได้ทั้ง `docker compose up -d` และวางใน CasaOS → App Store → Custom Install → Import
+services:
+  linebot:
+    build: .
+    container_name: amb6-line-bot
+    restart: unless-stopped
+    env_file: .env            # ใส่ LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN ฯลฯ
+    environment:
+      STORAGE: local
+      LOCAL_DIR: /data/line-archive
+      MOUNT_CHECK_FILE: .mounted
+      SPOOL_DIR: /spool
+      PORT: "3000"
+    volumes:
+      # โฟลเดอร์ที่ host mount SMB ไว้ (rslave = เห็นการ mount/unmount ใหม่ทีหลังได้)
+      - type: bind
+        source: /mnt/home-hdd
+        target: /data
+        bind:
+          propagation: rslave
+      # ที่พักข้อมูลตอนปลายทางไม่พร้อม — เก็บบนดิสก์เครื่องเพื่อไม่หายตอน restart
+      - /DATA/AppData/amb6-line-bot/spool:/spool
+    ports:
+      - "127.0.0.1:3000:3000"   # เปิดแค่ในเครื่อง ให้ tunnel ต่อเข้ามา
+
+  # ทางออก HTTPS สาธารณะ: Cloudflare Tunnel (เปิดใช้ด้วย `docker compose --profile tunnel up -d`)
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    container_name: amb6-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [linebot]
